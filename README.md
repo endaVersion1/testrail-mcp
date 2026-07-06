@@ -4,12 +4,14 @@ Remote MCP server. Bridges Claude and TestRail. Deploys to Render.
 
 ## Tools exposed
 
-- `list_projects` — all projects, ids and names
-- `list_runs` — runs for a project, with counts
+- `list_projects` — all projects with ids, names, and completion state (paginated)
+- `list_runs` — test runs for a project with pass/fail/blocked counts; set `include_completed=False` for active runs only (paginated)
 - `get_run_summary` — pass/fail/blocked counts and pass rate for one run
-- `get_results_for_run` — individual test results
-- `list_milestones` — milestones, due dates, completion
-- `get_test_plan` — plan with aggregated counts and child runs
+- `get_results_for_run` — all test results for a run (paginated); status_id: 1=passed 2=blocked 3=untested 4=retest 5=failed
+- `list_milestones` — milestones with due dates and completion state (paginated)
+- `get_test_plan` — plan with aggregated counts and child run entries
+- `get_case` — one test case with details; `refs` holds linked references such as Jira issue keys
+- `get_cases` — test cases for a project (paginated); pass `suite_id` for multi-suite projects; `refs` holds Jira issue keys
 
 ## Before you deploy
 
