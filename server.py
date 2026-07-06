@@ -150,5 +150,41 @@ def get_test_plan(plan_id: int) -> dict:
     }
 
 
+@mcp.tool()
+def get_case(case_id: int) -> dict:
+    """Get one test case with details. 'refs' holds linked references such as Jira issue keys."""
+    c = _get(f"get_case/{case_id}")
+    return {
+        "id": c["id"],
+        "title": c.get("title"),
+        "refs": c.get("refs"),
+        "section_id": c.get("section_id"),
+        "suite_id": c.get("suite_id"),
+        "priority_id": c.get("priority_id"),
+        "type_id": c.get("type_id"),
+        "created_on": c.get("created_on"),
+        "updated_on": c.get("updated_on"),
+    }
+
+
+@mcp.tool()
+def get_cases(project_id: int, suite_id: int | None = None) -> list:
+    """List test cases for a project. Pass suite_id for multi-suite projects. 'refs' holds Jira issue keys."""
+    extra = f"&suite_id={suite_id}" if suite_id is not None else ""
+    data = _get(f"get_cases/{project_id}", extra)
+    cases = _unwrap(data, "cases")
+    return [
+        {
+            "id": c["id"],
+            "title": c.get("title"),
+            "refs": c.get("refs"),
+            "section_id": c.get("section_id"),
+            "priority_id": c.get("priority_id"),
+            "type_id": c.get("type_id"),
+        }
+        for c in cases
+    ]
+
+
 if __name__ == "__main__":
     mcp.run(transport="streamable-http")
