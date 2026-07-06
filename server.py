@@ -39,11 +39,30 @@ def _unwrap(data, key: str) -> list:
     return data
 
 
+def _get_all(endpoint: str, key: str, extra: str = "") -> list:
+    items: list = []
+    offset = 0
+    limit = 250
+    while True:
+        page = _get(endpoint, f"{extra}&limit={limit}&offset={offset}")
+        if isinstance(page, list):
+            items.extend(page)
+            break
+        batch = page.get(key, [])
+        items.extend(batch)
+        links = page.get("_links") or {}
+        if not links.get("next") or len(batch) < limit:
+            break
+        offset += limit
+        if offset > 100000:
+            break
+    return items
+
+
 @mcp.tool()
 def list_projects() -> list:
     """List all TestRail projects with their ids and names."""
-    data = _get("get_projects")
-    projects = _unwrap(data, "projects")
+    projects = _get_all("get_projects", "projects")
     return [
         {"id": p["id"], "name": p["name"], "is_completed": p.get("is_completed", False)}
         for p in projects
@@ -54,8 +73,7 @@ def list_projects() -> list:
 def list_runs(project_id: int, include_completed: bool = True) -> list:
     """List test runs for a project. Set include_completed=False for active runs only."""
     extra = "" if include_completed else "&is_completed=0"
-    data = _get(f"get_runs/{project_id}", extra)
-    runs = _unwrap(data, "runs")
+    runs = _get_all(f"get_runs/{project_id}", "runs", extra)
     return [
         {
             "id": r["id"],
@@ -99,10 +117,9 @@ def get_run_summary(run_id: int) -> dict:
 
 
 @mcp.tool()
-def get_results_for_run(run_id: int, limit: int = 100) -> list:
-    """Get individual test results for a run. status_id: 1=passed 2=blocked 3=untested 4=retest 5=failed."""
-    data = _get(f"get_results_for_run/{run_id}", f"&limit={limit}")
-    results = _unwrap(data, "results")
+def get_results_for_run(run_id: int) -> list:
+    """Get all test results for a run (paginated). status_id: 1=passed 2=blocked 3=untested 4=retest 5=failed."""
+    results = _get_all(f"get_results_for_run/{run_id}", "results")
     return [
         {
             "test_id": r.get("test_id"),
@@ -118,8 +135,7 @@ def get_results_for_run(run_id: int, limit: int = 100) -> list:
 @mcp.tool()
 def list_milestones(project_id: int) -> list:
     """List milestones for a project with due dates and completion state."""
-    data = _get(f"get_milestones/{project_id}")
-    milestones = _unwrap(data, "milestones")
+    milestones = _get_all(f"get_milestones/{project_id}", "milestones")
     return [
         {
             "id": m["id"],
@@ -169,10 +185,9 @@ def get_case(case_id: int) -> dict:
 
 @mcp.tool()
 def get_cases(project_id: int, suite_id: int | None = None) -> list:
-    """List test cases for a project. Pass suite_id for multi-suite projects. 'refs' holds Jira issue keys."""
+    """List test cases for a project (paginated). Pass suite_id for multi-suite projects. 'refs' holds Jira issue keys."""
     extra = f"&suite_id={suite_id}" if suite_id is not None else ""
-    data = _get(f"get_cases/{project_id}", extra)
-    cases = _unwrap(data, "cases")
+    cases = _get_all(f"get_cases/{project_id}", "cases", extra)
     return [
         {
             "id": c["id"],
