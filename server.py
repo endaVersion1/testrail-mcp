@@ -1,17 +1,26 @@
 import os
 import httpx
-from fastmcp import FastMCP
+from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
 TESTRAIL_URL = os.environ["TESTRAIL_URL"].rstrip("/")
 TESTRAIL_USER = os.environ["TESTRAIL_USER"]
 TESTRAIL_KEY = os.environ["TESTRAIL_KEY"]
+PORT = int(os.environ.get("PORT", 8000))
 
 API_BASE = f"{TESTRAIL_URL}/index.php?/api/v2"
 
-mcp = FastMCP("TestRail")
+mcp = FastMCP(
+    "TestRail",
+    host="0.0.0.0",
+    port=PORT,
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=False,
+    ),
+)
 
 
-def _get(endpoint: str, params: dict | None = None) -> dict | list:
+def _get(endpoint: str, params: dict | None = None):
     url = f"{API_BASE}/{endpoint}"
     with httpx.Client(timeout=30) as client:
         r = client.get(
@@ -142,5 +151,4 @@ def get_test_plan(plan_id: int) -> dict:
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 8000))
-    mcp.run(transport="streamable-http", host="0.0.0.0", port=port, path="/mcp")
+    mcp.run(transport="streamable-http")
