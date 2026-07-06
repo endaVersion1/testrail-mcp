@@ -1,5 +1,5 @@
 import os
-import httpx
+import requests
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 
@@ -20,17 +20,17 @@ mcp = FastMCP(
 )
 
 
-def _get(endpoint: str, params: dict | None = None):
-    url = f"{API_BASE}/{endpoint}"
-    with httpx.Client(timeout=30) as client:
-        r = client.get(
-            url,
-            params=params or {},
-            auth=(TESTRAIL_USER, TESTRAIL_KEY),
-            headers={"Content-Type": "application/json"},
-        )
-        r.raise_for_status()
-        return r.json()
+def _get(endpoint: str, extra: str = ""):
+    url = f"{API_BASE}/{endpoint}{extra}"
+    r = requests.get(
+        url,
+        auth=(TESTRAIL_USER, TESTRAIL_KEY),
+        headers={"Content-Type": "application/json"},
+        allow_redirects=False,
+        timeout=30,
+    )
+    r.raise_for_status()
+    return r.json()
 
 
 def _unwrap(data, key: str) -> list:
@@ -53,8 +53,8 @@ def list_projects() -> list:
 @mcp.tool()
 def list_runs(project_id: int, include_completed: bool = True) -> list:
     """List test runs for a project. Set include_completed=False for active runs only."""
-    params = {} if include_completed else {"is_completed": 0}
-    data = _get(f"get_runs/{project_id}", params)
+    extra = "" if include_completed else "&is_completed=0"
+    data = _get(f"get_runs/{project_id}", extra)
     runs = _unwrap(data, "runs")
     return [
         {
@@ -101,7 +101,7 @@ def get_run_summary(run_id: int) -> dict:
 @mcp.tool()
 def get_results_for_run(run_id: int, limit: int = 100) -> list:
     """Get individual test results for a run. status_id: 1=passed 2=blocked 3=untested 4=retest 5=failed."""
-    data = _get(f"get_results_for_run/{run_id}", {"limit": limit})
+    data = _get(f"get_results_for_run/{run_id}", f"&limit={limit}")
     results = _unwrap(data, "results")
     return [
         {
